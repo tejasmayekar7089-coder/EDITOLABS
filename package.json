@@ -1,0 +1,13 @@
+{
+  "name": "editolabs-website",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Editolabs Website workspace",
+  "scripts": {
+    "dev": "npm --prefix editolabs run dev",
+    "build": "npm --prefix editolabs run build",
+    "preview": "npm --prefix editolabs run preview",
+    "install:all": "npm --prefix editolabs install"
+  }
+}
+
