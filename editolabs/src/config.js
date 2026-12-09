@@ -7,7 +7,7 @@ export const SITE = {
   phone: '+91 00000 00000',                  // placeholder
   address: 'Your City, Country',             // placeholder
   chatWebhookUrl: '',                        // n8n webhook URL for the AI agent
-  formEndpoint: '',                          // optional POST endpoint. Empty = opens email client
+  formEndpoint: 'https://ryan-mustang-temporary-collector.trycloudflare.com/webhook/f3fdfc89-2dfa-493e-901c-46a7d12f9f58', // n8n production webhook URL
   social: { instagram: '#', linkedin: '#', youtube: '#', facebook: '#' },
 }
 

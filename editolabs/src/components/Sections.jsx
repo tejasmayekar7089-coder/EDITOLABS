@@ -286,11 +286,16 @@ export const Contact = () => {
   const [formData, setFormData] = useState(empty)
   const [errors, setErrors] = useState({})
   const [status, setStatus] = useState('')
+  const [errorMsg, setErrorMsg] = useState('')
 
   const setField = (key) => (e) => {
     setFormData((prev) => ({ ...prev, [key]: e.target.value }))
     if (errors[key]) {
       setErrors((prev) => ({ ...prev, [key]: '' }))
+    }
+    if (status) {
+      setStatus('')
+      setErrorMsg('')
     }
   }
 
@@ -306,26 +311,54 @@ export const Contact = () => {
     setErrors(errs)
     if (Object.keys(errs).length) return
 
-    if (SITE.formEndpoint) {
-      try {
-        setStatus('sending')
-        const r = await fetch(SITE.formEndpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(formData)
-        })
-        if (!r.ok) throw new Error(`HTTP error! status: ${r.status}`)
-        setStatus('sent')
-        setFormData(empty)
-      } catch {
-        setStatus('error')
+    setErrorMsg('')
+    if (!SITE.formEndpoint) {
+      setStatus('error')
+      setErrorMsg('Form endpoint is not configured. Please try again later or reach out via WhatsApp.')
+      return
+    }
+
+    try {
+      setStatus('sending')
+      const trimmedMessage = formData.message.trim()
+      const payload = {
+        name: formData.name.trim(),
+        email: formData.email.trim(),
+        phone: formData.phone.trim(),
+        service: formData.service,
+        message: trimmedMessage,
+        description: trimmedMessage
       }
-    } else {
-      const body = `Name: ${formData.name}\nEmail: ${formData.email}\nPhone: ${formData.phone || 'Not provided'}\nService: ${formData.service}\n\nProject Description:\n${formData.message}`
-      window.location.href = `mailto:${SITE.email}?subject=${encodeURIComponent(
-        'Project Inquiry: ' + formData.service
-      )}&body=${encodeURIComponent(body)}`
-      setStatus('mailto')
+      const r = await fetch(SITE.formEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      if (!r.ok) {
+        let serverMessage = ''
+        try {
+          const text = await r.text()
+          if (text) {
+            try {
+              const json = JSON.parse(text)
+              serverMessage = json.message || json.error || ''
+            } catch {
+              serverMessage = text
+            }
+          }
+        } catch {
+          // ignore body read error
+        }
+        throw new Error(serverMessage ? `HTTP ${r.status}: ${serverMessage}` : `HTTP ${r.status}`)
+      }
+      setStatus('sent')
+      setFormData(empty)
+    } catch (err) {
+      setStatus('error')
+      const detail = err?.message && !err.message.includes('Failed to fetch')
+        ? ` (${err.message})`
+        : ' — could not reach the server. Please check your connection or contact us via WhatsApp.'
+      setErrorMsg(`Unable to send your enquiry${detail}`)
     }
   }
 
@@ -452,9 +485,8 @@ export const Contact = () => {
               {status === 'sending' ? 'Sending…' : 'Send Inquiry'}
             </button>
 
-            {status === 'sent' && <p className="text-sm font-medium text-green-600">Thank you! We'll get back to you shortly.</p>}
-            {status === 'mailto' && <p className="text-sm text-muted">Your email client has opened with your inquiry ready to send.</p>}
-            {status === 'error' && <p className="text-sm text-red-500">Something went wrong. Please reach out via WhatsApp or email directly.</p>}
+            {status === 'sent' && <p className="text-sm font-medium text-green-600">Thank you! Your enquiry has been received. We'll get back to you shortly.</p>}
+            {status === 'error' && <p className="text-sm text-red-500">{errorMsg || 'Something went wrong while sending your enquiry. Please try again or reach out via WhatsApp.'}</p>}
           </form>
         </Reveal>
       </div>
